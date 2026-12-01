@@ -60,18 +60,25 @@ pub fn main(init: std.process.Init) !void {
     }
 }
 
-test {
-    // run tests here
+test "Part 1" {
     if (comptime day.langs.assembly) {
         try expect(day.outputs.part_one, asmPartOne(config.test_path.ptr));
-        try expect(day.outputs.part_two, asmPartTwo(config.test_path.ptr));
     }
     if (comptime day.langs.c) {
         try expect(day.outputs.part_one, cPartOne(config.test_path.ptr));
-        try expect(day.outputs.part_two, cPartTwo(config.test_path.ptr));
     }
     if (comptime day.langs.zig) {
         try expect(day.outputs.part_one, zig.partOne(config.test_path));
+    }
+}
+test "Part 2" {
+    if (comptime day.langs.assembly) {
+        try expect(day.outputs.part_two, asmPartTwo(config.test_path.ptr));
+    }
+    if (comptime day.langs.c) {
+        try expect(day.outputs.part_two, cPartTwo(config.test_path.ptr));
+    }
+    if (comptime day.langs.zig) {
         try expect(day.outputs.part_two, zig.partTwo(config.test_path));
     }
 }

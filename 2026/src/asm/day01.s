@@ -132,7 +132,6 @@ _findThreeLargest.loop:
 	jne	_findThreeLargest.loop
 	# } while (cur.id != 0)
 
-_findThreeLargest.debug:
 	nop
 	pushq	$0
 	movw	-6(%rbp),	%ax
@@ -146,8 +145,62 @@ _findThreeLargest.debug:
 	leave
 	ret
 
-# u64 asmPartOne(char* filename);
-asmPartOne:
+# u8[3] _findThreeSmallest(Entry* table)
+_findThreeSmallest:
+	pushq	%rbp
+	movq	%rsp,	%rbp
+	# alloc 3 Entry elements on the stack
+	subq	$16,	%rsp
+	movl	$-1,	-8(%rbp)
+	movl	$-1,	-12(%rbp)
+	movl	$-1,	-16(%rbp)
+
+	# do {
+_findThreeSmallest.loop:
+	movl	(%rdi),	%eax
+	cmpw	-8(%rbp),	%ax
+	movl	-8(%rbp),	%edx
+	cmovbel	%eax,	%edx
+	movl	%edx, -8(%rbp)
+
+	movl	-12(%rbp),	%esi
+	cmpw	-12(%rbp),	%ax
+	movl	-8(%rbp),	%edx
+	cmovbel	%esi,	%edx
+	movl	%edx, -8(%rbp)
+	movl	-12(%rbp),	%edx
+	cmovbel	%eax,	%edx
+	movl	%edx, -12(%rbp)
+
+	movl	-16(%rbp),	%esi
+	cmpw	-16(%rbp),	%ax
+	movl	-12(%rbp),	%edx
+	cmovbel	%esi,	%edx
+	movl	%edx,	-12(%rbp)
+	movl	-16(%rbp),	%edx
+	cmovbel	%eax,	%edx
+	movl	%edx,	-16(%rbp)
+
+	addq	$4,	%rdi
+	cmpw	$0,	2(%rdi)
+	jne	_findThreeSmallest.loop
+	# } while (cur.id != 0)
+
+	nop
+	pushq	$0
+	movw	-6(%rbp),	%ax
+	movw	%ax,	-24(%rbp)
+	movw	-10(%rbp),	%ax
+	movw	%ax,	-22(%rbp)
+	movw	-14(%rbp),	%ax
+	movw	%ax,	-20(%rbp)
+	movq	-24(%rbp),	%rax
+
+	leave
+	ret
+
+# Entry* _parseInput(char* filename);
+_parseInput:
 	pushq	%rbp
 	movq	%rsp,	%rbp
 
@@ -193,8 +246,18 @@ asmPartOne:
 	movq	(%rsp),	%rdi
 	movq	-8(%rbp),	%rsi
 	callq	_fillTable
+
+	leave
+	ret
+
+# u64 asmPartOne(char* filename);
+asmPartOne:
+	pushq	%rbp
+	movq	%rsp,	%rbp
+
+	callq	_parseInput
 	# largest = _findThreeLargest(table)
-	movq	-8(%rbp),	%rdi
+	movq	%rax,	%rdi
 	callq	_findThreeLargest
 	movq	%rax,	-16(%rbp)
 
@@ -204,11 +267,25 @@ asmPartOne:
 	movzwq	-12(%rbp),	%rdx
 	mulq	%rdx
 
-asmPartOne.debug:
 	leave
 	ret
 
 # u64 asmPartTwo(char* filename);
 asmPartTwo:
-	movq	$42,	%rax
+	pushq	%rbp
+	movq	%rsp,	%rbp
+
+	callq	_parseInput
+	# largest = _findThreeLargest(table)
+	movq	%rax,	%rdi
+	callq	_findThreeSmallest
+	movq	%rax,	-16(%rbp)
+
+	movzwq	-16(%rbp),	%rax
+	movzwq	-14(%rbp),	%rdx
+	mulq	%rdx
+	movzwq	-12(%rbp),	%rdx
+	mulq	%rdx
+
+	leave
 	ret
