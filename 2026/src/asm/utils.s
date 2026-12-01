@@ -11,7 +11,7 @@
 
 .section .text
 
-.globl	memset
+.globl	_memset
 .globl	compare
 .globl	copy
 .globl	power
@@ -22,7 +22,7 @@
 .globl	parseNumber
 
 # Set the %rdx bytes at %rdi to %sil
-memset:
+_memset:
 	movq	$0,	%rcx
 memset.loop:
 	movb	%sil,	(%rdi, %rcx)

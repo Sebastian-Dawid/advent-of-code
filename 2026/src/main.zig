@@ -2,7 +2,7 @@ const std = @import("std");
 const config = @import("config");
 const day = config.day;
 
-const expect = std.testing.expect;
+const expect = std.testing.expectEqual;
 
 // Load zig implementation if it exsists
 const zig = @import("zig");
@@ -49,7 +49,7 @@ pub fn main(init: std.process.Init) !void {
             std.log.info("Part 1: {}", .{asmPartOne(infile.ptr)});
             std.log.info("Part 2: {}", .{asmPartTwo(infile.ptr)});
         } else std.log.info("Day {} not implemented in Assembly.", .{day.number}),
-        .c => if (comptime day.langs.assembly) {
+        .c => if (comptime day.langs.c) {
             std.log.info("Part 1: {}", .{cPartOne(infile.ptr)});
             std.log.info("Part 2: {}", .{cPartTwo(infile.ptr)});
         } else std.log.info("Day {} not implemented in C.", .{day.number}),
@@ -63,15 +63,15 @@ pub fn main(init: std.process.Init) !void {
 test {
     // run tests here
     if (comptime day.langs.assembly) {
-        try expect(asmPartOne(config.test_path.ptr) == day.outputs.part_one);
-        try expect(asmPartTwo(config.test_path.ptr) == day.outputs.part_two);
+        try expect(day.outputs.part_one, asmPartOne(config.test_path.ptr));
+        try expect(day.outputs.part_two, asmPartTwo(config.test_path.ptr));
     }
     if (comptime day.langs.c) {
-        try expect(cPartOne(config.test_path.ptr) == day.outputs.part_one);
-        try expect(cPartTwo(config.test_path.ptr) == day.outputs.part_two);
+        try expect(day.outputs.part_one, cPartOne(config.test_path.ptr));
+        try expect(day.outputs.part_two, cPartTwo(config.test_path.ptr));
     }
     if (comptime day.langs.zig) {
-        try expect(zig.partOne(config.test_path) == day.outputs.part_one);
-        try expect(zig.partTwo(config.test_path) == day.outputs.part_two);
+        try expect(day.outputs.part_one, zig.partOne(config.test_path));
+        try expect(day.outputs.part_two, zig.partTwo(config.test_path));
     }
 }

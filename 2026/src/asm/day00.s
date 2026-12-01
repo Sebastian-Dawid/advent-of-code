@@ -25,12 +25,12 @@
 # RBX, RSP, RBP, R12-R15 must be saved and restored by the callee if used
 # All other registers must be saved by the caller if they need to be preserved
 
-# uint64_t asmPartOne(char* filename);
+# u64 asmPartOne(char* filename);
 asmPartOne:
 	movq	$42,	%rax
 	ret
 
-# uint64_t asmPartTwo(char* filename);
+# u64 asmPartTwo(char* filename);
 asmPartTwo:
 	movq	$42,	%rax
 	ret

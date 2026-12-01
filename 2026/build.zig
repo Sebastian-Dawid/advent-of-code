@@ -20,7 +20,7 @@ const Day = struct {
 };
 const Tuple = struct { langs: Langs = .{}, outputs: TestOutputs = .{} };
 const days: [12]Tuple = .{
-    .{},
+    .{ .langs = .{ .assembly = true }, .outputs = .{ .part_one = 186276 } },
     .{},
     .{},
     .{},
@@ -38,7 +38,7 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    for (&days, 0..) |d, i| {
+    for (&days, 1..) |d, i| {
         const day: Day = .{
             .number = i,
             .langs = d.langs,
