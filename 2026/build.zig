@@ -20,7 +20,7 @@ const Day = struct {
 };
 const Tuple = struct { langs: Langs = .{}, outputs: TestOutputs = .{} };
 const days: [12]Tuple = .{
-    .{ .langs = .{ .assembly = true, .c = true }, .outputs = .{ .part_one = 186276, .part_two = 193050 } },
+    .{ .langs = .{ .assembly = true, .c = true, .zig = true }, .outputs = .{ .part_one = 186276, .part_two = 193050 } },
     .{},
     .{},
     .{},

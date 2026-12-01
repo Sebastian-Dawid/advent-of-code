@@ -54,8 +54,8 @@ pub fn main(init: std.process.Init) !void {
             std.log.info("Part 2: {}", .{cPartTwo(infile.ptr)});
         } else std.log.info("Day {} not implemented in C.", .{day.number}),
         .zig => if (comptime day.langs.zig) {
-            std.log.info("Part 1: {}", .{zig.partOne(infile)});
-            std.log.info("Part 2: {}", .{zig.partTwo(infile)});
+            std.log.info("Part 1: {}", .{zig.partOne(init.io, init.gpa, infile)});
+            std.log.info("Part 2: {}", .{zig.partTwo(init.io, init.gpa, infile)});
         } else std.log.info("Day {} not implemented in Zig.", .{day.number}),
     }
 }
@@ -68,7 +68,7 @@ test "Part 1" {
         try expect(day.outputs.part_one, cPartOne(config.test_path.ptr));
     }
     if (comptime day.langs.zig) {
-        try expect(day.outputs.part_one, zig.partOne(config.test_path));
+        try expect(day.outputs.part_one, zig.partOne(std.testing.io, std.testing.allocator, config.test_path));
     }
 }
 test "Part 2" {
@@ -79,6 +79,6 @@ test "Part 2" {
         try expect(day.outputs.part_two, cPartTwo(config.test_path.ptr));
     }
     if (comptime day.langs.zig) {
-        try expect(day.outputs.part_two, zig.partTwo(config.test_path));
+        try expect(day.outputs.part_two, zig.partTwo(std.testing.io, std.testing.allocator, config.test_path));
     }
 }
