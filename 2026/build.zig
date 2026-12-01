@@ -1,8 +1,6 @@
 const std = @import("std");
 const Io = std.Io;
 
-const zon = std.zon;
-
 const Langs = packed struct {
     assembly: bool = false,
     c: bool = false,
