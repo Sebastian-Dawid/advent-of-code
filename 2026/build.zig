@@ -20,7 +20,7 @@ const Day = struct {
 };
 const Tuple = struct { langs: Langs = .{}, outputs: TestOutputs = .{} };
 const days: [12]Tuple = .{
-    .{ .langs = .{ .assembly = true }, .outputs = .{ .part_one = 186276, .part_two = 193050 } },
+    .{ .langs = .{ .assembly = true, .c = true }, .outputs = .{ .part_one = 186276, .part_two = 193050 } },
     .{},
     .{},
     .{},
@@ -93,7 +93,10 @@ fn addDay(
     );
     testbed.root_module.addOptions("config", config);
 
-    if (day.langs.c) testbed.root_module.addCSourceFile(.{ .file = b.path(b.fmt("src/c/day{:02}.c", .{day.number})) });
+    if (day.langs.c) {
+        testbed.root_module.addCSourceFile(.{ .file = b.path(b.fmt("src/c/day{:02}.c", .{day.number})) });
+        testbed.root_module.link_libc = true;
+    }
     if (day.langs.assembly) {
         testbed.root_module.addAssemblyFile(b.path(b.fmt("src/asm/day{:02}.s", .{day.number})));
         testbed.root_module.addAssemblyFile(b.path("src/asm/utils.s"));
