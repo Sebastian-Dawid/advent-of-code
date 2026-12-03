@@ -21,7 +21,7 @@ const Tuple = struct { langs: Langs = .{}, outputs: TestOutputs = .{} };
 const days: [12]Tuple = .{
     .{ .langs = .{ .assembly = true, .c = true, .zig = true }, .outputs = .{ .part_one = 186276, .part_two = 193050 } },
     .{ .langs = .{ .c = true }, .outputs = .{ .part_one = 16, .part_two = 25 } },
-    .{},
+    .{ .langs = .{ .zig = true }, .outputs = .{ .part_one = 30 } },
     .{},
     .{},
     .{},
