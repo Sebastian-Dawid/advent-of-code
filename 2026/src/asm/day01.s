@@ -7,7 +7,6 @@
 .equ	SYS_FSTAT,	5
 .equ	SYS_MMAP,	9
 .equ	SYS_MUNMAP,	11
-.equ	SYS_EXIT,	60
 
 .equ	STDOUT,	1
 
@@ -30,42 +29,19 @@
 # RBX, RSP, RBP, R12-R15 must be saved and restored by the callee if used
 # All other registers must be saved by the caller if they need to be preserved
 
-# struct Entry {
-#	count: u16
-#	id: u16,
-# } (4 bytes)
+# Table layout:
+# bytes 0-1023:    location table (i.e. which of the later entries are used); zero terminated
+# bytes 1024-8191: table entires
 
-# void _addEntry(Entry* table, u8 id)
-_addEntry:
-	pushq	%rbp
-	movq	%rsp,	%rbp
-
-	movq	$0,	%rdx
-
-	# while (!(cur.id == 0 || cur.id == id)) {
-_addEntry.loop:
-	cmpw	$0,	2(%rdi,	%rdx)
-	je	_addEntry.loop.after
-	cmpw	%si,	2(%rdi,	%rdx)
-	je	_addEntry.loop.after
-	addq	$4,	%rdx
-	jmp	_addEntry.loop
-	# }
-_addEntry.loop.after:
-	movw	%si,	2(%rdi,	%rdx)
-	incw	(%rdi, %rdx)
-
-	leave
-	ret
-
-# Entry* _fillTable(u8* file, Entry* table)
+# u16* _fillTable(u8* file, u16* table)
 _fillTable:
 	pushq	%rbp
 	movq	%rsp,	%rbp
 	# u64 count;
 	subq	$8,	%rsp
-	# Entry* table;
+	# u16* table;
 	pushq	%rsi
+	movq	$0,	%rcx
 	# do {
 _fillTable.loop:
 	# u64 id = parseNumber(file, '\n', &count)
@@ -76,12 +52,15 @@ _fillTable.loop:
 	# file += count
 	addq	-8(%rbp),	%rdi
 
-	# _addEntry(table, id)
-	pushq	%rdi
-	movq	-16(%rbp),	%rdi
-	movq	%rax,	%rsi
-	callq	_addEntry
-	popq	%rdi
+	# if ((table + 512)[id] == 0) table[index++] = id;
+	movq	-16(%rbp),	%rsi
+	cmpw	$0,	1024(%rsi, %rax, 2)
+	jne	_fillTable.notNew
+	movw	%ax,	(%rsi, %rcx, 2)
+	incq	%rcx
+_fillTable.notNew:
+	# (table + 512)[id] += 1;
+	incw	1024(%rsi, %rax, 2)
 
 	cmpb	$0,	(%rdi)
 	jne	_fillTable.loop
@@ -91,7 +70,7 @@ _fillTable.loop:
 	leave
 	ret
 
-# u8[3] _findThreeLargest(Entry* table)
+# u16[3] _findThreeLargest(Entry* table)
 _findThreeLargest:
 	pushq	%rbp
 	movq	%rsp,	%rbp
@@ -102,8 +81,14 @@ _findThreeLargest:
 	movl	$0,	-16(%rbp)
 
 	# do {
+	movq	$0,	%rcx
 _findThreeLargest.loop:
-	movl	(%rdi),	%eax
+	movzwq	(%rdi, %rcx, 2),	%rax
+	movw	1024(%rdi, %rax, 2),	%dx
+	movw	%dx,	-4(%rbp)
+	movw	%ax,	-2(%rbp)
+	movl	-4(%rbp),	%eax
+
 	cmpw	-8(%rbp),	%ax
 	movl	-8(%rbp),	%edx
 	cmovgel	%eax,	%edx
@@ -127,12 +112,11 @@ _findThreeLargest.loop:
 	cmovgel	%eax,	%edx
 	movl	%edx,	-16(%rbp)
 
-	addq	$4,	%rdi
-	cmpw	$0,	2(%rdi)
+	incq	%rcx
+	cmpw	$0,	(%rdi, %rcx, 2)
 	jne	_findThreeLargest.loop
 	# } while (cur.id != 0)
 
-	nop
 	pushq	$0
 	movw	-6(%rbp),	%ax
 	movw	%ax,	-24(%rbp)
@@ -145,7 +129,7 @@ _findThreeLargest.loop:
 	leave
 	ret
 
-# u8[3] _findThreeSmallest(Entry* table)
+# u16[3] _findThreeSmallest(Entry* table)
 _findThreeSmallest:
 	pushq	%rbp
 	movq	%rsp,	%rbp
@@ -156,8 +140,14 @@ _findThreeSmallest:
 	movl	$-1,	-16(%rbp)
 
 	# do {
+	movq	$0,	%rcx
 _findThreeSmallest.loop:
-	movl	(%rdi),	%eax
+	movzwq	(%rdi, %rcx, 2),	%rax
+	movw	1024(%rdi, %rax, 2),	%dx
+	movw	%dx,	-4(%rbp)
+	movw	%ax,	-2(%rbp)
+	movl	-4(%rbp),	%eax
+
 	cmpw	-8(%rbp),	%ax
 	movl	-8(%rbp),	%edx
 	cmovbel	%eax,	%edx
@@ -181,12 +171,11 @@ _findThreeSmallest.loop:
 	cmovbel	%eax,	%edx
 	movl	%edx,	-16(%rbp)
 
-	addq	$4,	%rdi
-	cmpw	$0,	2(%rdi)
+	incq	%rcx
+	cmpw	$0,	(%rdi, %rcx, 2)
 	jne	_findThreeSmallest.loop
 	# } while (cur.id != 0)
 
-	nop
 	pushq	$0
 	movw	-6(%rbp),	%ax
 	movw	%ax,	-24(%rbp)
@@ -199,7 +188,7 @@ _findThreeSmallest.loop:
 	leave
 	ret
 
-# Entry* _parseInput(char* filename);
+# u16* _parseInput(char* filename);
 _parseInput:
 	pushq	%rbp
 	movq	%rsp,	%rbp
@@ -225,10 +214,9 @@ _parseInput:
 	movq	$SYS_MMAP,	%rax
 	syscall
 
-	# Entry* table;
-	# u8[3] largest; (with padding)
+	# u16* table;
 	# u8* file;
-	addq	$120,	%rsp
+	addq	$128,	%rsp
 	movq	%rax,	(%rsp)
 
 	# close
@@ -236,8 +224,8 @@ _parseInput:
 	movq	%r8,	%rdi
 	syscall
 
-	# alloc table (4KiB)
-	movq	$4096,	%rdi
+	# alloc table (8KiB)
+	movq	$8192,	%rdi
 	callq	alloc
 	addq	$8,	%rax
 	movq	%rax,	-8(%rbp)
@@ -256,7 +244,6 @@ asmPartOne:
 	movq	%rsp,	%rbp
 
 	callq	_parseInput
-	# largest = _findThreeLargest(table)
 	movq	%rax,	%rdi
 	callq	_findThreeLargest
 	movq	%rax,	-16(%rbp)
@@ -276,7 +263,6 @@ asmPartTwo:
 	movq	%rsp,	%rbp
 
 	callq	_parseInput
-	# largest = _findThreeLargest(table)
 	movq	%rax,	%rdi
 	callq	_findThreeSmallest
 	movq	%rax,	-16(%rbp)

@@ -6,7 +6,6 @@
 .equ	SYS_CLOSE,	3
 .equ	SYS_FSTAT,	5
 .equ	SYS_MMAP,	9
-.equ	SYS_EXIT,	60
 
 .equ	STDOUT,	1
 

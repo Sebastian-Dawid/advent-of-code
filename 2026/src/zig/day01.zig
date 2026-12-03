@@ -5,27 +5,18 @@ const Allocator = std.mem.Allocator;
 const Table = struct {
     const Entry = struct { count: u16, id: u16 };
     allocator: Allocator,
-    entries: []Entry,
+    entries: []u16,
 
     fn deinit(self: Table) void {
         self.allocator.free(self.entries);
-    }
-    fn addEntry(self: *Table, id: u16) !void {
-        for (self.entries) |*entry| {
-            if (entry.id == id) {
-                entry.count += 1;
-                break;
-            }
-        } else {
-            self.entries = try self.allocator.realloc(self.entries, self.entries.len + 1);
-            self.entries[self.entries.len - 1] = .{ .id = id, .count = 1 };
-        }
     }
     fn findThree(self: Table, comptime smallest: bool) u64 {
         var first: Entry = .{ .id = 0, .count = if (comptime !smallest) 0 else std.math.maxInt(u16) };
         var second: Entry = .{ .id = 0, .count = if (comptime !smallest) 0 else std.math.maxInt(u16) };
         var third: Entry = .{ .id = 0, .count = if (comptime !smallest) 0 else std.math.maxInt(u16) };
-        for (self.entries) |entry| {
+        for (self.entries) |id| {
+            if (id == 0) break;
+            const entry: Entry = .{ .id = id, .count = self.entries[512 + id] };
             if (comptime !smallest) {
                 if (first.count <= entry.count) {
                     first = entry;
@@ -68,13 +59,19 @@ fn parseInput(io: Io, gpa: Allocator, filename: []const u8) !Table {
 
     var table: Table = .{
         .allocator = gpa,
-        .entries = try gpa.alloc(Table.Entry, 0),
+        .entries = try gpa.alloc(u16, 4096),
     };
     errdefer table.deinit(); 
+    @memset(table.entries, 0);
 
+    var i: usize = 0;
     while (try reader.interface.takeDelimiter('\n')) |line| {
         const id = try std.fmt.parseInt(u16, line, 10);
-        try table.addEntry(id);
+        if (table.entries[512 + id] == 0) {
+            table.entries[i] = id;
+            i += 1;
+        }
+        table.entries[512 + id] += 1;
     }
 
     return table;
