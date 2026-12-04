@@ -131,5 +131,66 @@ asmPartOne.loop:
 
 # u64 asmPartTwo(char* filename);
 asmPartTwo:
-	movq	$42,	%rax
+	pushq	%rbp
+	movq	%rsp,	%rbp
+
+	# open
+	movq	$SYS_OPEN,	%rax
+	movq	$0,	%rsi
+	movq	$0,	%rdx
+	syscall
+	# fstat
+	subq	$144,	%rsp
+	movq	%rax,	%rdi
+	movq	%rsp,	%rsi
+	movq	$SYS_FSTAT,	%rax
+	syscall
+	# mmap
+	movq	%rdi,	%r8
+	movq	$0,	%rdi
+	movq	0x30(%rsp),	%rsi
+	movq	$1,	%rdx
+	movq	$1,	%r10
+	movq	$0,	%r9
+	movq	$SYS_MMAP,	%rax
+	syscall
+
+	# size_t size;
+	# u8* file;
+	addq	$128,	%rsp
+	movq	%rsi,	-8(%rbp)
+	movq	%rax,	(%rsp)
+
+	# close
+	movq	$SYS_CLOSE,	%rax
+	movq	%r8,	%rdi
+	syscall
+
+	movq	-8(%rbp),	%rdi
+	callq	alloc
+
+	movq	(%rsp),	%rdi
+	movq	%rax,	%rsi
+	movq	$0,	%rax
+	movq	$0,	%rcx
+	movq	$0,	%rdx
+asmPartTwo.loop:
+	movb	(%rdi, %rcx),	%al
+	cmpb	$'\n',	%al
+	je	asmPartTwo.loop.postamble
+	movb	%al,	(%rsi, %rdx)
+	incq	%rdx
+asmPartTwo.loop.postamble:
+	incq	%rcx
+	cmpb	$0,	(%rdi, %rcx)
+	jne	asmPartTwo.loop
+
+asmPartTwo.debug:
+	nop
+	movb	$'\n',	(%rsi, %rdx)
+
+	movq	%rsi,	%rdi
+	callq	_findLength
+
+	leave
 	ret
