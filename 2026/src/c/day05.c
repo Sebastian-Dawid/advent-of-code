@@ -67,6 +67,7 @@ struct Node parseNode(char const* const desc) {
 
 uint64_t processNode(uint64_t value, struct Node const node) {
 	uint64_t result = value;
+	uint64_t original = result;
 	size_t i = 0;
 	switch (node.type) {
 		case TYPE_APPEND:
@@ -105,7 +106,7 @@ uint64_t processNode(uint64_t value, struct Node const node) {
 			result /= 10;
 			break;
 	}
-	return result;
+	return (result > 9999) ? original : result;
 }
 
 int isStartingPoint(struct Node node) {
@@ -147,7 +148,7 @@ int findValue(uint64_t* const values, size_t const index, uint64_t const val) {
 }
 
 uint64_t findValues(uint64_t const value, struct Node const* const nodes, size_t const node_count, uint64_t* const values, size_t* const index, size_t const depth, size_t const max_depth) {
-	if (depth >= max_depth) return 0;
+	if (max_depth > 0 && depth >= max_depth) return 0;
 	uint64_t result = 0;
 	for (size_t i = 0; i < node_count; ++i) {
 		if (depth == 0 && !isStartingPoint(nodes[i])) continue;
@@ -157,7 +158,11 @@ uint64_t findValues(uint64_t const value, struct Node const* const nodes, size_t
 			values[(*index)++] = val;
 			result += val;
 		}
-		result += findValues(val, nodes, node_count, values, index, depth + 1, max_depth);
+		if (max_depth == 0) {
+			if (v == 0) result += findValues(val, nodes, node_count, values, index, depth + 1, max_depth);
+		} else {
+			result += findValues(val, nodes, node_count, values, index, depth + 1, max_depth);
+		}
 	}
 	return result;
 }
@@ -177,5 +182,15 @@ extern uint64_t cPartOne(char const* const filename) {
 }
 
 extern uint64_t cPartTwo(char const* const filename) {
-	return 42;
+	struct Node nodes[16] = { 0 };
+	size_t count = 0;
+	parseInput(filename, nodes, &count);
+
+	uint64_t* values = (uint64_t*)calloc(10000, sizeof(uint64_t));
+
+	size_t index = 0;
+	uint64_t total = findValues(0, nodes, count, values, &index, 0, 0);
+
+	free(values);
+	return total;
 }
