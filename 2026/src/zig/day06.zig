@@ -33,6 +33,7 @@ const Graph = struct {
     count: usize = 0,
     header: [2048]u64 = @splat(0),
     content: [4096]Vertex = @splat(.{}),
+    grid: [41][41]u64 = @splat(@splat(0)),
 
     fn addVertex(self: *Graph, id: u64) void {
         for (self.header) |v| {
@@ -49,6 +50,55 @@ const Graph = struct {
         } else return;
         self.header[idx] = self.header[self.count];
         self.header[self.count] = 0;
+    }
+    fn assignPositions(self: *Graph, corner: u64, x_dir: usize, gpa: Allocator) !void {
+        var placed: std.hash_map.AutoHashMapUnmanaged(u64, void) = .empty;
+        defer placed.deinit(gpa);
+
+        var vtx: Vertex = self.content[corner];
+        self.grid[0][0] = corner;
+        try placed.put(gpa, corner, {});
+        var prev = vtx.neighbors[x_dir].?;
+        self.grid[0][1] = prev;
+        try placed.put(gpa, prev, {});
+
+        for (2..41) |x| {
+            prev = self.grid[0][x - 1];
+            vtx = self.content[prev];
+            for (vtx.neighbors) |n| {
+                if (n) |neighbor| {
+                    if (placed.contains(neighbor)) continue;
+                    const node = self.content[neighbor];
+                    if (node.degree() == 4) continue;
+                    self.grid[0][x] = neighbor;
+                    try placed.put(gpa, neighbor, {});
+                    break;
+                }
+            }
+        }
+
+        for (1..41) |y| {
+            for (0..41) |x| {
+                prev = self.grid[y - 1][x];
+                vtx = self.content[prev];
+                for (vtx.neighbors) |n| {
+                    if (n) |neighbor| {
+                        if (placed.contains(neighbor)) continue;
+                        self.grid[y][x] = neighbor;
+                        try placed.put(gpa, neighbor, {});
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    fn findInGrid(self: *const Graph, id: u64) ?[2]usize {
+        for (0..41) |y| {
+            for (0..41) |x| {
+                if (self.grid[y][x] == id) return .{ x, y };
+            }
+        }
+        return null;
     }
 };
 
@@ -116,6 +166,39 @@ pub fn partOne(io: Io, gpa: Allocator, filename: []const u8) u64 {
 }
 
 pub fn partTwo(io: Io, gpa: Allocator, filename: []const u8) u64 {
-    _ = .{ io, gpa, filename };
-    return 42;
+    const graph = parseInput(io, gpa, filename) catch |err| {
+        std.log.err("{t}", .{err});
+        return 0;
+    };
+    defer gpa.destroy(graph);
+
+    var result: u64 = 0;
+    const differences: [4]isize = .{ 47 - 29, 47 - 56, 30 - 59, 30 - 35 };
+    for (graph.header) |v| blk: {
+        if (v == 0) break;
+        if (graph.content[v].degree() == 2) {
+            for (0..2) |i| {
+                graph.assignPositions(v, i, gpa) catch return 0;
+                const pos1 = graph.findInGrid(1).?;
+                const pos2 = graph.findInGrid(2).?;
+                const pos3 = graph.findInGrid(3).?;
+                const diffs: [4]isize = .{
+                    @as(isize, @intCast(pos1[0])) - @as(isize, @intCast(pos2[0])),
+                    @as(isize, @intCast(pos1[0])) - @as(isize, @intCast(pos3[0])),
+                    @as(isize, @intCast(pos1[1])) - @as(isize, @intCast(pos2[1])),
+                    @as(isize, @intCast(pos1[1])) - @as(isize, @intCast(pos3[1])),
+                };
+                for (differences, diffs) |d1, d2| {
+                    if (d1 != d2) break;
+                } else {
+                    const pos = graph.findInGrid(2026).?;
+                    result = (pos[0] + 47 - pos1[0]) * 100 + (pos[1] + 30 - pos1[1]);
+                    break :blk;
+                }
+            }
+        }
+    }
+
+    std.log.info("Read result as ({0} / 100),({0} mod 100) = {1},{2}", .{ result, result / 100, result % 100, });
+    return result;
 }

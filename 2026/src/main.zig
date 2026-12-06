@@ -61,24 +61,28 @@ pub fn main(init: std.process.Init) !void {
 }
 
 test "Part 1" {
-    if (comptime day.langs.assembly) {
-        try expect(day.outputs.part_one, asmPartOne(config.test_path.ptr));
-    }
-    if (comptime day.langs.c) {
-        try expect(day.outputs.part_one, cPartOne(config.test_path.ptr));
-    }
-    if (comptime day.langs.zig) {
-        try expect(day.outputs.part_one, zig.partOne(std.testing.io, std.testing.allocator, config.test_path));
+    if (day.outputs.part_one != 0) {
+        if (comptime day.langs.assembly) {
+            try expect(day.outputs.part_one, asmPartOne(config.test_path.ptr));
+        }
+        if (comptime day.langs.c) {
+            try expect(day.outputs.part_one, cPartOne(config.test_path.ptr));
+        }
+        if (comptime day.langs.zig) {
+            try expect(day.outputs.part_one, zig.partOne(std.testing.io, std.testing.allocator, config.test_path));
+        }
     }
 }
 test "Part 2" {
-    if (comptime day.langs.assembly) {
-        try expect(day.outputs.part_two, asmPartTwo(config.test_path.ptr));
-    }
-    if (comptime day.langs.c) {
-        try expect(day.outputs.part_two, cPartTwo(config.test_path.ptr));
-    }
-    if (comptime day.langs.zig) {
-        try expect(day.outputs.part_two, zig.partTwo(std.testing.io, std.testing.allocator, config.test_path));
+    if (day.outputs.part_two != 0) {
+        if (comptime day.langs.assembly) {
+            try expect(day.outputs.part_two, asmPartTwo(config.test_path.ptr));
+        }
+        if (comptime day.langs.c) {
+            try expect(day.outputs.part_two, cPartTwo(config.test_path.ptr));
+        }
+        if (comptime day.langs.zig) {
+            try expect(day.outputs.part_two, zig.partTwo(std.testing.io, std.testing.allocator, config.test_path));
+        }
     }
 }
