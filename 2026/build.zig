@@ -23,7 +23,7 @@ const days: [12]Tuple = .{
     .{ .langs = .{ .c = true }, .outputs = .{ .part_one = 16, .part_two = 25 } },
     .{ .langs = .{ .zig = true }, .outputs = .{ .part_one = 30, .part_two = 50 } },
     .{ .langs = .{ .assembly = true }, .outputs = .{ .part_one = 16, .part_two = 29 } },
-    .{},
+    .{ .langs = .{ .c = true }, .outputs = .{ .part_one = 4268 } },
     .{},
     .{},
     .{},
