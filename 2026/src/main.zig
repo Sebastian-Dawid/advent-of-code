@@ -143,9 +143,9 @@ test "Part 2" {
                 try std.testing.expectEqualSlices(u8, config.part_two, std.mem.span(actual));
             }
             if (comptime langs.zig) {
-                const actual = zig.partTwo(std.testing.io, std.testing.allocator, config.test_part);
+                const actual = std.mem.span(zig.partTwo(std.testing.io, std.testing.allocator, config.test_path));
                 defer std.testing.allocator.free(actual);
-                try std.testing.expectEqualSlices(u8, config.part_two, std.mem.span(actual));
+                try std.testing.expectEqualSlices(u8, config.part_two, actual);
             }
         },
         .none => {},

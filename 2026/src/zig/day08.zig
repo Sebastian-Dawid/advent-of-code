@@ -64,7 +64,7 @@ pub fn partOne(io: Io, gpa: Allocator, filename: []const u8) [*c]const u8 {
     var i: usize = 1;
     var j: usize = parameters.seed.len;
     while (j < size) : (i += 1) {
-        const slice = buffer[i-1 .. i * 2 - 1];
+        const slice = buffer[i - 1 .. i * 2 - 1];
         const dest = buffer[j .. j + i];
         @memcpy(dest, slice);
         std.mem.reverse(u8, dest);
@@ -73,10 +73,35 @@ pub fn partOne(io: Io, gpa: Allocator, filename: []const u8) [*c]const u8 {
 
     const start = parameters.start - 1;
     const end = start + parameters.length;
-    return gpa.dupeSentinel(u8, buffer[start .. end], 0) catch null;
+    return gpa.dupeSentinel(u8, buffer[start..end], 0) catch null;
 }
 
-pub fn partTwo(io: Io, gpa: Allocator, filename: []const u8) u64 {
-    _ = .{ io, gpa, filename };
-    return 42;
+fn findIteration(m: usize, pos: usize) usize {
+    const q: f64 = 2 * (@as(f64, @floatFromInt(m)) - @as(f64, @floatFromInt(pos)));
+    return @intFromFloat(@ceil(-0.5 + @sqrt(0.25 - q)));
+}
+
+pub fn partTwo(io: Io, gpa: Allocator, filename: []const u8) [*c]const u8 {
+    const parameters = parseInput(io, gpa, filename) catch |err| {
+        std.log.err("{t}", .{err});
+        return null;
+    };
+    defer gpa.free(parameters.seed);
+
+    const buffer = gpa.allocSentinel(u8, parameters.length, 0) catch |err| {
+        std.log.err("{t}", .{err});
+        return null;
+    };
+
+    for (buffer, parameters.start..) |*char, i| {
+        var pos = i + 100_000_000_000_000;
+        var n: usize = std.math.maxInt(usize);
+        while (pos > parameters.seed.len) {
+            n = findIteration(parameters.seed.len, pos);
+            pos = (2 * n) - (pos - (parameters.seed.len + n * (n - 1) / 2));
+        }
+        char.* = parameters.seed[pos - 1];
+    }
+
+    return buffer;
 }
