@@ -158,18 +158,18 @@ fn parseInput(io: Io, gpa: Allocator, filename: []const u8) !Map {
     return map;
 }
 
-pub fn partOne(io: Io, gpa: Allocator, filename: []const u8) u64 {
+pub fn partOne(io: Io, gpa: Allocator, filename: []const u8) [2]u64 {
     var map = parseInput(io, gpa, filename) catch |err| {
         std.log.err("{t}", .{err});
-        return 0;
+        return @splat(std.math.maxInt(u64));
     };
     defer deinitMap(&map, gpa);
     const pos = resolvePosition(locationFromName("SHOVEL"), map, null) catch |err| {
         std.log.err("{t}", .{err});
-        return 0;
+        return @splat(std.math.maxInt(u64));
     };
 
-    return @intCast(pos[0] * 1_000_000 + pos[1]);
+    return @as([2]u64, .{ @intCast(pos[0]), @intCast(pos[1]) });
 }
 
 fn Set(T: type) type {
@@ -407,16 +407,16 @@ fn buildSystem(map: Map, gpa: Allocator) !System {
     };
 }
 
-pub fn partTwo(io: Io, gpa: Allocator, filename: []const u8) u64 {
+pub fn partTwo(io: Io, gpa: Allocator, filename: []const u8) [2]u64 {
     var map = parseInput(io, gpa, filename) catch |err| {
         std.log.err("{t}", .{err});
-        return 0;
+        return @splat(std.math.maxInt(u64));
     };
     defer deinitMap(&map, gpa);
 
     var kmap = mergeDuplicateLocations(&map, gpa) catch |err| {
         std.log.err("{t}", .{err});
-        return 0;
+        return @splat(std.math.maxInt(u64));
     };
     defer kmap.deinit(gpa);
     updateIdentifiers(&map, &kmap);
@@ -424,7 +424,7 @@ pub fn partTwo(io: Io, gpa: Allocator, filename: []const u8) u64 {
 
     var system = buildSystem(map, gpa) catch |err| {
         std.log.err("{t}", .{err});
-        return 0;
+        return @splat(std.math.maxInt(u64));
     };
     defer {
         gpa.free(system.A);
@@ -432,12 +432,12 @@ pub fn partTwo(io: Io, gpa: Allocator, filename: []const u8) u64 {
     }
     system.rowEchelon() catch |err| {
         std.log.err("{t}", .{err});
-        return 0;
+        return @splat(std.math.maxInt(u64));
     };
 
     const cols = system.A.len / system.rows;
     const x1: u64 = @intFromFloat(system.A[cols * system.rows - 2] / system.A[(cols - 2) * system.rows - 2]);
     const x2: u64 = @intFromFloat(system.A[cols * system.rows - 1] / system.A[(cols - 1) * system.rows - 1]);
 
-    return x1 * 1_000_000 + x2;
+    return .{ x1, x2 };
 }

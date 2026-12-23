@@ -8,30 +8,35 @@ const Langs = packed struct {
         return langs.assembly or langs.c or langs.zig;
     }
 };
-const TestOutputs = struct {
-    part_one: u64 = 42,
-    part_two: u64 = 42,
+const ReturnType = enum { u64, u64tuple, string, none };
+const TestOutput = union(ReturnType) {
+    u64: u64,
+    u64tuple: [2]u64,
+    string: [:0]const u8,
+    none,
 };
 const Day = struct {
     number: usize = 0,
     langs: Langs = .{},
-    outputs: TestOutputs = .{},
+    outputs: [2]TestOutput,
 };
-const Tuple = struct { langs: Langs = .{}, outputs: TestOutputs = .{} };
+const Tuple = struct { langs: Langs = .{}, outputs: [2]TestOutput = @splat(.{ .u64 = std.math.maxInt(u64) }) };
 const days: [12]Tuple = .{
-    .{ .langs = .{ .assembly = true, .c = true, .zig = true }, .outputs = .{ .part_one = 186276, .part_two = 193050 } },
-    .{ .langs = .{ .c = true }, .outputs = .{ .part_one = 16, .part_two = 25 } },
-    .{ .langs = .{ .zig = true }, .outputs = .{ .part_one = 30, .part_two = 50 } },
-    .{ .langs = .{ .assembly = true }, .outputs = .{ .part_one = 16, .part_two = 29 } },
-    .{ .langs = .{ .c = true }, .outputs = .{ .part_one = 4268, .part_two = 35332647 } },
-    .{ .langs = .{ .zig = true }, .outputs = .{ .part_one = 6, .part_two = 0 } },
-    .{ .langs = .{ .zig = true }, .outputs = .{ .part_one = 10185 * 1_000_000 + 13797, .part_two = 0 } },
-    .{},
+    .{ .langs = .{ .assembly = true, .c = true, .zig = true }, .outputs = .{ .{ .u64 = 186276 }, .{ .u64 = 193050 } } },
+    .{ .langs = .{ .c = true }, .outputs = .{ .{ .u64 = 16 }, .{ .u64 = 25 } } },
+    .{ .langs = .{ .zig = true }, .outputs = .{ .{ .u64 = 30 }, .{ .u64 = 50 } } },
+    .{ .langs = .{ .assembly = true }, .outputs = .{ .{ .u64 = 16 }, .{ .u64 = 29 } } },
+    .{ .langs = .{ .c = true }, .outputs = .{ .{ .u64 = 4268 }, .{ .u64 = 35332647 } } },
+    .{ .langs = .{ .zig = true }, .outputs = .{ .{ .u64 = 6 }, .none } },
+    .{ .langs = .{ .zig = true }, .outputs = .{ .{ .u64tuple = .{ 10185, 13797 } }, .none } },
+    .{ .langs = .{ .zig = true }, .outputs = .{ .{ .string = "dceacbed" }, .none } },
     .{},
     .{},
     .{},
     .{},
 };
+
+var test_steps: [12]?*std.Build.Step = @splat(null);
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
@@ -45,6 +50,13 @@ pub fn build(b: *std.Build) void {
         };
         if (!day.langs.any()) continue;
         addDay(b, target, optimize, day);
+    }
+
+    const test_step = b.step("all", "Run tests for all days.");
+    for (&test_steps) |s| {
+        if (s) |step| {
+            test_step.dependOn(step);
+        } else break;
     }
 }
 
@@ -79,7 +91,47 @@ fn addDay(
     });
 
     const config = b.addOptions();
-    config.addOption(Day, "day", day);
+    config.addOption(usize, "day", day.number);
+    config.addOption(Langs, "langs", day.langs);
+
+    switch (day.outputs[0]) {
+        .u64 => |v| {
+            config.addOption(u64, "part_one", v);
+            config.addOption(ReturnType, "part_one_return", .u64);
+        },
+        .u64tuple => |v| {
+            config.addOption([2]u64, "part_one", v);
+            config.addOption(ReturnType, "part_one_return", .u64tuple);
+        },
+        .string => |v| {
+            config.addOption([:0]const u8, "part_one", v);
+            config.addOption(ReturnType, "part_one_return", .string);
+        },
+        .none => {
+            config.addOption(u64, "part_one", 0);
+            config.addOption(ReturnType, "part_one_return", .none);
+        },
+    }
+
+    switch (day.outputs[1]) {
+        .u64 => |v| {
+            config.addOption(u64, "part_two", v);
+            config.addOption(ReturnType, "part_two_return", .u64);
+        },
+        .u64tuple => |v| {
+            config.addOption([2]u64, "part_two", v);
+            config.addOption(ReturnType, "part_two_return", .u64tuple);
+        },
+        .string => |v| {
+            config.addOption([:0]const u8, "part_two", v);
+            config.addOption(ReturnType, "part_two_return", .string);
+        },
+        .none => {
+            config.addOption(u64, "part_two", 0);
+            config.addOption(ReturnType, "part_two_return", .none);
+        },
+    }
+
     config.addOption(
         [:0]const u8,
         "test_path",
@@ -104,5 +156,6 @@ fn addDay(
     b.installArtifact(testbed);
     const tests = b.addTest(.{ .root_module = testbed.root_module });
     const run_tests = b.addRunArtifact(tests);
+    test_steps[day.number - 1] = &run_tests.step;
     test_step.dependOn(&run_tests.step);
 }
